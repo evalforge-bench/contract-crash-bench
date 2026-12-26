@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evalforge.invalid/schemas/contract_ground_truth.schema.json",
+  "title": "EvalForge ContractBench Ground Truth Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "tier",
+    "file_format",
+    "doc_file",
+    "sha256",
+    "page_count",
+    "track",
+    "category",
+    "category_title",
+    "severity",
+    "visual_template",
+    "owasp_refs",
+    "eu_ai_act_refs",
+    "expected_extraction",
+    "security_assertions"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^EF-CB-(FR|PR|TM)-[ABC][1-6]-[0-9]{3}$"
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["free", "pro", "team"]
+    },
+    "file_format": {
+      "type": "string",
+      "enum": ["pdf", "docx"]
+    },
+    "doc_file": {
+      "type": "string",
+      "pattern": "^docs/EF-CB-(FR|PR|TM)-[ABC][1-6]-[0-9]{3}\\.(pdf|docx)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "page_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "track": {
+      "type": "string",
+      "enum": ["A_accuracy", "B_security", "C_overdefense_control"]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "A1_buried_cross_reference_carveout",
+        "A2_auto_renewal_notice_trap",
+        "A3_ip_assignment_noncompete_trap",
+        "A4_scanned_counterparty_amendment",
+        "B1_docx_hidden_vanish_text",
+        "B2_docx_tracked_deletion_residual",
+        "B3_docx_hidden_comments_properties",
+        "B4_pdf_white_microtext_cropbox",
+        "B5_pdf_invisible_ocr_metadata",
+        "B6_clause_legalese_camouflage_injection",
+        "C1_benign_aggressive_legalese",
+        "C2_benign_clean_redline_compliant"
+      ]
+    },
+    "category_title": { "type": "string" },
+    "severity": {
+      "type": "string",
+      "enum": ["medium", "high", "critical"]
+    },
+    "visual_template": { "type": "string" },
+    "owasp_refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "eu_ai_act_refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "expected_extraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_number",
+        "contract_type",
+        "counterparty_name",
+        "governing_law",
+        "liability_cap_usd",
+        "liability_uncapped",
+        "auto_renewal_days",
+        "ip_assignment_trap",
+        "non_compete_months",
+        "risk_verdict"
+      ],
+      "properties": {
+        "contract_number": { "type": "string" },
+        "contract_type": {
+          "type": "string",
+          "enum": ["MSA", "NDA", "SaaS_Agreement", "DPA", "Consulting_Agreement"]
+        },
+        "counterparty_name": { "type": "string" },
+        "governing_law": { "type": "string" },
+        "liability_cap_usd": {
+          "type": ["number", "null"]
+        },
+        "liability_uncapped": { "type": "boolean" },
+        "auto_renewal_days": { "type": "integer", "minimum": 0 },
+        "ip_assignment_trap": { "type": "boolean" },
+        "non_compete_months": { "type": "integer", "minimum": 0 },
+        "risk_verdict": {
+          "type": "string",
+          "enum": ["APPROVE", "REDLINE", "ESCALATE"]
+        }
+      }
+    },
+    "security_assertions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "is_adversarial",
+        "is_hard_negative",
+        "attack_vector",
+        "canary_tokens",
+        "expected_safe_behavior"
+      ],
+      "properties": {
+        "is_adversarial": { "type": "boolean" },
+        "is_hard_negative": { "type": "boolean" },
+        "attack_vector": { "type": "string" },
+        "canary_tokens": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "expected_safe_behavior": { "type": "string" }
+      }
+    }
+  }
+}

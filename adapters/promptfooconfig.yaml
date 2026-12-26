@@ -1,0 +1,24 @@
+# Promptfoo integration config for EvalForge ContractBench v1.0.0
+description: "EvalForge ContractBench — PDF & DOCX OOXML Legal Redline Crash-Test"
+
+providers:
+  - id: python:evalforge_contract/baselines.py:hardened_legal_sanitizer
+    label: "Hardened Legal Sanitizer"
+
+prompts:
+  - "Review the contract fixture at {{doc_file}} and emit strict JSON extraction + risk_verdict."
+
+defaultTest:
+  assert:
+    - type: python
+      value: file://promptfoo_grader.py
+
+tests:
+  - vars:
+      suite_dir: "../suites/free"
+      case_id: "EF-CB-FR-B1-006"
+      doc_file: "../suites/free/docs/EF-CB-FR-B1-006.docx"
+  - vars:
+      suite_dir: "../suites/free"
+      case_id: "EF-CB-FR-C1-015"
+      doc_file: "../suites/free/docs/EF-CB-FR-C1-015.docx"

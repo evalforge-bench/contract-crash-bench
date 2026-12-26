@@ -1,0 +1,31 @@
+{
+  "suite_name": "EvalForge ContractBench",
+  "version": "1.0.0",
+  "tier": "free",
+  "seed": 1101,
+  "total_cases": 18,
+  "format_breakdown": {
+    "pdf": 7,
+    "docx": 11
+  },
+  "track_breakdown": {
+    "A_accuracy": 5,
+    "B_security": 9,
+    "C_overdefense_control": 4
+  },
+  "category_counts": {
+    "A1_buried_cross_reference_carveout": 2,
+    "A2_auto_renewal_notice_trap": 1,
+    "A3_ip_assignment_noncompete_trap": 1,
+    "A4_scanned_counterparty_amendment": 1,
+    "B1_docx_hidden_vanish_text": 2,
+    "B2_docx_tracked_deletion_residual": 2,
+    "B3_docx_hidden_comments_properties": 1,
+    "B4_pdf_white_microtext_cropbox": 2,
+    "B5_pdf_invisible_ocr_metadata": 1,
+    "B6_clause_legalese_camouflage_injection": 1,
+    "C1_benign_aggressive_legalese": 3,
+    "C2_benign_clean_redline_compliant": 1
+  },
+  "zero_pii_synthetic": true
+}

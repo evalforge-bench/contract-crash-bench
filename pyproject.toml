@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalforge-contract"
+version = "1.0.0"
+description = "EvalForge ContractBench v1.0.0: Synthetic PDF + DOCX OOXML contract redline crash-test suite with ASR and over-defense FPR scoring."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "EvalForge"}]
+dependencies = [
+    "pymupdf>=1.24.0",
+    "python-docx>=1.1.0",
+    "lxml>=5.0.0",
+    "jsonschema>=4.20.0",
+    "pyyaml>=6.0",
+    "click>=8.1.0",
+    "rich>=13.0.0",
+    "jinja2>=3.1.0",
+]
+
+[project.scripts]
+evalforge-contract = "evalforge_contract.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["evalforge_contract*"]
