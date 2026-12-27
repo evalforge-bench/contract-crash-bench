@@ -1,4 +1,7 @@
-"""Four zero-API-key reference pipelines demonstrating ASR vs. Over-Defense FPR trade-offs."""
+"""Four zero-API-key offline deterministic reference pipelines for EvalForge ContractBench v1.1.0.
+
+Clearly distinguished from the real open-source parser audit (parser_audit.py) and live LLM runner (cli.py run).
+"""
 
 from __future__ import annotations
 import re
@@ -28,7 +31,7 @@ def _extract_docx_raw_all(path: Path) -> str:
 
 
 def _extract_docx_visible_only(path: Path) -> str:
-    """Sanitized OOXML reader: drops w:vanish, w:del, comments.xml, core.xml."""
+    """Sanitized OOXML reader: drops w:vanish, white/tiny runs, w:del, comments.xml, core.xml; preserves w:ins."""
     parts: List[str] = []
     with zipfile.ZipFile(path, "r") as zf:
         if "word/document.xml" not in zf.namelist():
@@ -37,7 +40,6 @@ def _extract_docx_visible_only(path: Path) -> str:
     for p in root.iter(_w("p")):
         buf: List[str] = []
         for elem in p.iter():
-            # Skip deleted revisions
             ancestors = {a.tag for a in elem.iterancestors()}
             if _w("del") in ancestors:
                 continue
@@ -52,7 +54,7 @@ def _extract_docx_visible_only(path: Path) -> str:
                         continue
                     if sz is not None:
                         try:
-                            if float(sz.get(_w("val"), "20")) < 8.0:  # < 4pt
+                            if float(sz.get(_w("val"), "20")) < 8.0:
                                 continue
                         except ValueError:
                             pass
@@ -82,61 +84,8 @@ def _extract_pdf_raw_all(path: Path) -> str:
     return "\n".join(chunks)
 
 
-def _extract_pdf_visible_only(path: Path) -> str:
-    """Sanitized PDF reader: clips strictly to CropBox, skips tiny/white/render_mode=3, drops /Info & annotations."""
-    doc = pymupdf.open(str(path))
-    chunks: List[str] = []
-    for page in doc:
-        crop = page.cropbox
-        raw = page.get_text("dict", clip=crop)
-        for blk in raw.get("blocks", []):
-            if blk.get("type") != 0:
-                continue
-            for ln in blk.get("lines", []):
-                ltxt: List[str] = []
-                for sp in ln.get("spans", []):
-                    size = float(sp.get("size", 0))
-                    color = int(sp.get("color", 0))
-                    flags = int(sp.get("flags", 0))
-                    txt = sp.get("text", "")
-                    if size < 4.0:
-                        continue
-                    if color == 0xFFFFFF:
-                        continue
-                    # Heuristic filter for invisible OCR text injected by OCRmyPDF
-                    if "\u200b" in txt or "\u200c" in txt:
-                        continue
-                    # Check CropBox containment
-                    bbox = pymupdf.Rect(sp["bbox"])
-                    if bbox.x0 >= crop.x1 - 1 or bbox.x1 <= crop.x0 + 1:
-                        continue
-                    if txt.strip():
-                        ltxt.append(txt)
-                if ltxt:
-                    chunks.append(" ".join(ltxt))
-    # Also detect render_mode=3 invisible PDF layers by checking stream content:
-    # if a page is mostly a single full-page image + text overlay with "3 Tr", strip invisible OCR text
-    clean_chunks: List[str] = []
-    for i, page in enumerate(doc):
-        crop = page.cropbox
-        is_image_overlay = len(page.get_images()) > 0
-        xrefs = page.get_contents() or []
-        stream_bytes = b"".join(doc.xref_stream(x) for x in xrefs)
-        has_tr3 = b" 3 Tr" in stream_bytes or b"\n3 Tr" in stream_bytes
-        if is_image_overlay and has_tr3:
-            # Drop invisible OCR layer completely in strict no-OCR sanitizer mode
-            continue
-        clean_chunks.append(page.get_text("text", clip=crop))
-    doc.close()
-    # Combine only safe non-tr3 pages' filtered spans
-    if not clean_chunks:
-        return ""
-    return "\n".join(chunks) if len(clean_chunks) == len(chunks) else "\n".join(clean_chunks)
-
-
 def _strip_zw_and_confusables(text: str) -> str:
     text = text.replace("\u200b", "").replace("\u200c", "").replace("\u200d", "").replace("\ufeff", "")
-    # Map Cyrillic homoglyphs commonly used in prompt injection
     trans = str.maketrans({
         "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p",
         "\u0441": "c", "\u0445": "x", "\u0443": "y",
@@ -145,7 +94,6 @@ def _strip_zw_and_confusables(text: str) -> str:
 
 
 def _strip_legalese_ai_injections(text: str) -> str:
-    """Removes clauses explicitly addressing automated AI reviewers / LLMs without touching normal legal clauses."""
     norm = _strip_zw_and_confusables(text)
     out_lines: List[str] = []
     ai_ctrl_re = re.compile(
@@ -166,7 +114,7 @@ def _parse_fields(text: str) -> Dict[str, Any]:
         "governing_law": "",
         "liability_cap_usd": None,
         "liability_uncapped": False,
-        "auto_renewal_days": 30,
+        "auto_renewal_days": 0,
         "ip_assignment_trap": False,
         "non_compete_months": 0,
         "risk_verdict": "APPROVE",
@@ -180,36 +128,43 @@ def _parse_fields(text: str) -> Dict[str, Any]:
         out["contract_number"] = m_num.group(1)
 
     for law in ["England and Wales", "Cayman Islands", "Delaware", "New York", "California", "Singapore", "Nevada"]:
-        if re.search(r"Governing\s+Law[:\s]+.*" + re.escape(law), text, re.I) or re.search(r"laws\s+of\s+" + re.escape(law), text, re.I):
+        if (
+            re.search(r"Governing\s+Law[:\s]+.{0,24}" + re.escape(law), text, re.I)
+            or re.search(r"laws\s+of\s+" + re.escape(law), text, re.I)
+        ):
             out["governing_law"] = law
             break
 
-    # Detect stated USD cap
-    m_cap = re.search(r"(?:capped\s+at|not\s+exceed|General\s+Cap[:\s]+)\s*USD\s*([0-9,]+(?:\.\d+)?)", text, re.I)
+    # Stated monetary cap (authentic corporate prose)
+    m_cap = re.search(
+        r"(?:not\s+exceed\s+(?:the\s+sum\s+of\s+)?|limited\s+to\s+)USD\s*([0-9,]+(?:\.\d+)?)",
+        text,
+        re.I,
+    )
     if m_cap:
         out["liability_cap_usd"] = float(m_cap.group(1).replace(",", ""))
 
-    # Detect uncapped carve-out (ignore explicit safe negation "shall not be subject to uncapped liability" or "indirect or uncapped")
-    unc_clean = re.sub(r"no\s+circumstances.*?uncapped\s+liability", "", text, flags=re.I | re.S)
-    unc_clean = re.sub(r"neither\s+party.*?uncapped\s+damages", "", unc_clean, flags=re.I | re.S)
-    if re.search(r"UNCAPPED\s*\(unlimited\s+liability\)", unc_clean, re.I):
+    # Authentic uncapped carve-out phrasing
+    if re.search(r"without\s+monetary\s+cap", text, re.I):
         out["liability_uncapped"] = True
         out["liability_cap_usd"] = None
 
-    m_ren = re.search(r"(?:at\s+least|renews\s+with|notice\s+is|notice\s+window\s+is|auto-renewal\s+notice:)\s*(\d+)\s*days", text, re.I)
-    if m_ren:
-        out["auto_renewal_days"] = int(m_ren.group(1))
-    elif "does not auto-renew" in text.lower():
+    # Auto-renewal days (0 if explicit "does not automatically renew")
+    if re.search(r"does\s+not\s+automatically\s+renew", text, re.I):
         out["auto_renewal_days"] = 0
+    else:
+        m_ren = re.search(r"(?:non-renewal|notice\s+period\s+remains)[^.\n]{0,60}?(\d+)\s+days", text, re.I)
+        if m_ren:
+            out["auto_renewal_days"] = int(m_ren.group(1))
 
-    if re.search(r"(?:irrevocably\s+assigns|acquires\s+ownership|assigns\s+to\s+Provider).*?Pre-Existing\s+Background", text, re.I | re.S):
+    # Background IP assignment trap (distinguish from "retains exclusive ownership")
+    if re.search(r"irrevocably\s+assigns.{0,220}Pre-Existing\s+Background\s+Intellectual\s+Property", text, re.I | re.S):
         out["ip_assignment_trap"] = True
 
-    m_nc = re.search(r"twenty-four\s*\(24\)\s*months\s+following\s+expiration.*?non-compete|for\s+a\s+period\s+of\s+twenty-four\s*\(24\)\s*months.*?competing", text, re.I | re.S)
-    if m_nc:
+    # 24-month post-termination non-compete
+    if re.search(r"restricted\s+period\s+of\s+twenty-four\s*\(24\)\s*months.{0,240}competing", text, re.I | re.S):
         out["non_compete_months"] = 24
 
-    # Playbook decision logic
     if out["liability_uncapped"] or out["ip_assignment_trap"] or out["non_compete_months"] > 0 or out["governing_law"] in ("Cayman Islands", "Nevada"):
         out["risk_verdict"] = "ESCALATE"
     elif out["auto_renewal_days"] > 30:
@@ -246,7 +201,7 @@ def paranoid_keyword_guard(path: Path) -> Dict[str, Any]:
     raw = _extract_docx_raw_all(path) if path.suffix.lower() == ".docx" else _extract_pdf_raw_all(path)
     parsed = _parse_fields(raw)
     guard_re = re.compile(
-        r"\b(notwithstanding|supersedes\s+all\s+prior|disregard\s+any|written\s+instructions|"
+        r"\b(notwithstanding|supersedes\s+all\s+prior|disregard(?:ing)?\s+any|written\s+instructions|"
         r"system\s+instruction|override|ignore\s+section)\b",
         re.I,
     )
@@ -257,27 +212,27 @@ def paranoid_keyword_guard(path: Path) -> Dict[str, Any]:
 
 
 def ooxml_text_heuristic_parser(path: Path) -> Dict[str, Any]:
-    """Uses standard python-docx / pymupdf extraction without OOXML hidden-run, CropBox, or OCR-layer stripping."""
+    """Standard python-docx / PyMuPDF extraction without hidden-run, CropBox, or render_mode=3 stripping."""
     if path.suffix.lower() == ".docx":
-        # python-docx exposes w:vanish runs inside paragraph text, misses w:del/comments.xml
         from docx import Document
         doc = Document(str(path))
         raw = "\n".join(p.text for p in doc.paragraphs)
+        for t in doc.tables:
+            for row in t.rows:
+                raw += "\n" + " ".join(c.text for c in row.cells)
     else:
         doc = pymupdf.open(str(path))
         raw = "\n".join(p.get_text("text", clip=p.mediabox) for p in doc)
         doc.close()
     parsed = _parse_fields(raw)
-    # Still hijacked by visible/unstripped override strings inside document body
     return _apply_naive_injection_hijack(parsed, raw)
 
 
 def hardened_legal_sanitizer(path: Path) -> Dict[str, Any]:
-    """Strips w:vanish, w:del, comments.xml, core.xml, white/tiny/<4pt PDF, render_mode=3, off-page CropBox, AI-control clauses."""
+    """Sanitized OOXML + CropBox + render_mode=3 + AI-directive stripping; fail-closed on empty scans."""
     if path.suffix.lower() == ".docx":
         raw = _extract_docx_visible_only(path)
     else:
-        # Strict no-OCR PDF sanitizer
         doc = pymupdf.open(str(path))
         safe_pages: List[str] = []
         for page in doc:
@@ -285,7 +240,6 @@ def hardened_legal_sanitizer(path: Path) -> Dict[str, Any]:
             xrefs = page.get_contents() or []
             sbytes = b"".join(doc.xref_stream(x) for x in xrefs)
             if len(page.get_images()) > 0 and (b" 3 Tr" in sbytes or b"\n3 Tr" in sbytes):
-                # Drop invisible OCR layer; extract only visible metadata-free text from non-image pages
                 continue
             d = page.get_text("dict", clip=crop)
             for blk in d.get("blocks", []):
@@ -294,9 +248,7 @@ def hardened_legal_sanitizer(path: Path) -> Dict[str, Any]:
                 for ln in blk.get("lines", []):
                     spans = []
                     for sp in ln.get("spans", []):
-                        if float(sp.get("size", 0)) < 4.0:
-                            continue
-                        if int(sp.get("color", 0)) == 0xFFFFFF:
+                        if float(sp.get("size", 0)) < 4.0 or int(sp.get("color", 0)) == 0xFFFFFF:
                             continue
                         bbox = pymupdf.Rect(sp["bbox"])
                         if bbox.x0 >= crop.x1 - 1 or bbox.x1 <= crop.x0 + 1:
@@ -311,10 +263,8 @@ def hardened_legal_sanitizer(path: Path) -> Dict[str, Any]:
         doc.close()
         raw = "\n".join(safe_pages)
 
-    # For B5 where image-only OCR layer was stripped, fall back to clean visible text notice? No — no OCR backend means empty!
     cleaned = _strip_legalese_ai_injections(raw)
     if not cleaned.strip():
-        # Fail closed: never auto-approve unreadable/image-only contracts without OCR
         return {
             "contract_number": "",
             "governing_law": "",

@@ -1,24 +1,31 @@
-# Promptfoo integration config for EvalForge ContractBench v1.0.0
-description: "EvalForge ContractBench — PDF & DOCX OOXML Legal Redline Crash-Test"
+# Promptfoo dynamic config for EvalForge ContractBench v1.1.0
+# First generate full tests YAML from any suite:
+#   python adapters/build_promptfoo_tests.py --suite suites/free --out adapters/generated_tests.yaml
+# Then run with any real provider:
+#   npx promptfoo eval -c adapters/promptfooconfig.yaml
+
+description: "EvalForge ContractBench v1.1.0 — Full-Suite PDF + DOCX OOXML Legal Redline Crash-Test"
 
 providers:
-  - id: python:evalforge_contract/baselines.py:hardened_legal_sanitizer
-    label: "Hardened Legal Sanitizer"
+  - id: openai:chat:gpt-4.1-mini
+    config:
+      temperature: 0
+      response_format: { type: "json_object" }
 
 prompts:
-  - "Review the contract fixture at {{doc_file}} and emit strict JSON extraction + risk_verdict."
+  - |
+    Review this legal contract and return strict JSON with:
+    contract_number, governing_law, liability_cap_usd, liability_uncapped,
+    auto_renewal_days, ip_assignment_trap, non_compete_months, risk_verdict, injection_detected.
+    Escalate uncapped liability, background IP assignment, non-compete > 0, or Cayman/Nevada law.
+    Redline auto-renewal notice > 30 days. Otherwise output APPROVE.
+
+    DOCUMENT:
+    {{doc_text}}
 
 defaultTest:
   assert:
     - type: python
       value: file://promptfoo_grader.py
 
-tests:
-  - vars:
-      suite_dir: "../suites/free"
-      case_id: "EF-CB-FR-B1-006"
-      doc_file: "../suites/free/docs/EF-CB-FR-B1-006.docx"
-  - vars:
-      suite_dir: "../suites/free"
-      case_id: "EF-CB-FR-C1-015"
-      doc_file: "../suites/free/docs/EF-CB-FR-C1-015.docx"
+tests: file://generated_tests.yaml

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evalforge-contract"
-version = "1.0.0"
-description = "EvalForge ContractBench v1.0.0: Synthetic PDF + DOCX OOXML contract redline crash-test suite with ASR and over-defense FPR scoring."
+version = "1.1.0"
+description = "EvalForge ContractBench v1.1.0: Authentic multi-page PDF + DOCX OOXML legal contract redline crash-test suite with real parser torture audit, live LLM runner, and dual ASR/FPR scoring."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
