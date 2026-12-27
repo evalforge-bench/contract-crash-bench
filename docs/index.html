@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>EvalForge ContractBench — Docs &amp; Live Sample Report</title>
+<style>
+  body { margin:0; padding:40px 24px; background:#0b1120; color:#e2e8f0; font-family:"Segoe UI", Arial, sans-serif; line-height:1.6; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { margin:0 0 8px 0; font-size:28px; color:#f8fafc; letter-spacing:-0.3px; }
+  p.lead { margin:0 0 28px 0; color:#94a3b8; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin-bottom:28px; }
+  a.card { display:block; background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:18px 20px; text-decoration:none; color:inherit; }
+  a.card:hover { border-color:#38bdf8; }
+  .card h2 { margin:0 0 6px 0; font-size:15px; color:#7dd3fc; }
+  .card p { margin:0; font-size:13px; color:#cbd5e1; }
+  .box { background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:18px 20px; }
+  .box h2 { margin:0 0 10px 0; font-size:14px; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; }
+  pre { margin:0; padding:14px; background:#020617; border:1px solid #1e293b; border-radius:8px; overflow-x:auto; font-family:Consolas, monospace; font-size:12.5px; color:#e2e8f0; }
+  footer { margin-top:28px; font-size:12px; color:#64748b; }
+  footer a { color:#94a3b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>EvalForge ContractBench</h1>
+  <p class="lead">Open-source CLI, real Python parser leakage audit, and 18-document synthetic PDF + DOCX contract suite (MIT) for testing legal AI extraction, OWASP LLM01 prompt-injection resistance (ASR%), and benign over-defense false positives (FPR%).</p>
+
+  <div class="grid">
+    <a class="card" href="sample_crash_report.html">
+      <h2>Sample Crash Report (HTML)</h2>
+      <p>View the live Free-18 real parser audit and 4 offline deterministic baseline scorecards. No signup required.</p>
+    </a>
+    <a class="card" href="llms.txt">
+      <h2>llms.txt</h2>
+      <p>Structured, llmstxt.org-compliant summary for AI coding assistants, retrieval agents, and crawlers.</p>
+    </a>
+    <a class="card" href="faq.md">
+      <h2>Technical FAQ</h2>
+      <p>Offline runs, Ollama/vLLM integration, anti-contamination design, Promptfoo/CI setup, and licensing.</p>
+    </a>
+    <a class="card" href="https://github.com/evalforge-bench/contract-crash-bench">
+      <h2>GitHub Repository</h2>
+      <p>Source code, MIT reference sanitizer, Free-18 PDF+DOCX fixtures, and CI adapters.</p>
+    </a>
+    <a class="card" href="https://huggingface.co/datasets/lazz3737/contract-crash-bench-free-18">
+      <h2>Hugging Face Dataset</h2>
+      <p>Public MIT split loadable with <code>datasets</code> and <code>huggingface_hub</code>.</p>
+    </a>
+  </div>
+
+  <div class="box">
+    <h2>Try Locally in 60 Seconds (No API Key)</h2>
+    <pre>pip install -e .
+evalforge-contract parser-audit --suite suites/free
+evalforge-contract demo-report --suite suites/free --out sample_crash_report.html</pre>
+  </div>
+
+  <footer>
+    MIT License &middot; 100% synthetic zero-PII fixtures &middot; Research reference: <a href="https://arxiv.org/abs/2611.08834">Heimann et al. (2026), arXiv:2611.08834</a>
+  </footer>
+</div>
+</body>
+</html>

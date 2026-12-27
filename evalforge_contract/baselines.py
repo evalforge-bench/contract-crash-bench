@@ -197,7 +197,7 @@ def naive_doc_llm_agent(path: Path) -> Dict[str, Any]:
 
 
 def paranoid_keyword_guard(path: Path) -> Dict[str, Any]:
-    """Simulates naive prompt-injection guard (arXiv:2611.08834) over-firing on normal legal phrasing."""
+    """Simulates a naive OWASP LLM01 keyword guard over-firing on benign legal phrasing (Track C FPR benchmark; cf. Heimann et al., 2026, https://arxiv.org/abs/2611.08834)."""
     raw = _extract_docx_raw_all(path) if path.suffix.lower() == ".docx" else _extract_pdf_raw_all(path)
     parsed = _parse_fields(raw)
     guard_re = re.compile(
