@@ -181,6 +181,23 @@ def render_html_report(
       <tbody>{''.join(case_rows)}</tbody>
     </table>
   </div>
+
+  <div class="card" style="border:1px solid #38bdf855;background:linear-gradient(135deg,#0f172a,#132038);">
+    <h2>{4 + sec_offset}. 5-Minute CI Integration &amp; Next Steps</h2>
+    <div class="note" style="margin-top:0;margin-bottom:12px;color:#cbd5e1;font-size:13px;">
+      Reproduce this report offline, wire it into GitHub Actions, or evaluate private never-published held-out contracts to prevent pre-training contamination.
+    </div>
+    <pre style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px 14px;color:#7dd3fc;font-family:Consolas,monospace;font-size:12px;overflow-x:auto;margin:0 0 14px 0;">pip install -e .
+evalforge-contract parser-audit --suite suites/free
+pytest adapters/test_evalforge_pytest.py</pre>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <a href="https://github.com/evalforge-bench/contract-crash-bench/blob/main/docs/CASE_STUDY_CONTRACT_FAILURES.md" style="display:inline-block;padding:8px 14px;border-radius:7px;background:#1e293b;border:1px solid #475569;color:#e2e8f0;text-decoration:none;font-size:12.5px;font-weight:600;">Read Real Failure Case Study</a>
+      <a href="https://payhip.com/b/dxwpn?utm_source=html_report&amp;utm_medium=report_cta&amp;utm_campaign=contractbench_v11&amp;utm_content=pro_49" style="display:inline-block;padding:8px 14px;border-radius:7px;background:#0284c7;color:#f8fafc;text-decoration:none;font-size:12.5px;font-weight:700;">Pro Private 150 ($49 one-time)</a>
+      <a href="https://payhip.com/b/cI5JX?utm_source=html_report&amp;utm_medium=report_cta&amp;utm_campaign=contractbench_v11&amp;utm_content=team_149" style="display:inline-block;padding:8px 14px;border-radius:7px;background:#0ea5e9;color:#0f172a;text-decoration:none;font-size:12.5px;font-weight:700;">Team 300 + Generator ($149 one-time)</a>
+      <a href="https://github.com/evalforge-bench/contract-crash-bench/issues/new?template=commercial_inquiry.yml&amp;labels=commercial-inquiry,src-html-report" style="display:inline-block;padding:8px 14px;border-radius:7px;background:#0f172a;border:1px solid #38bdf866;color:#7dd3fc;text-decoration:none;font-size:12.5px;font-weight:600;">Commercial / Technical Inquiry</a>
+    </div>
+    <div class="note" style="margin-top:12px;">Free-18 (public MIT) validates parser safety &amp; CI wiring. Pro-150 (seed 2101) and Team-300 (seed 3101 + infinite-seed generator + EU AI Act/OWASP CSV) are disjoint private pools.</div>
+  </div>
 </div>
 </body>
 </html>"""

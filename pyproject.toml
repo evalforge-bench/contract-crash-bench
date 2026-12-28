@@ -27,11 +27,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+rag = ["pymupdf4llm>=0.0.17"]
 
 [project.urls]
 Homepage = "https://github.com/evalforge-bench/contract-crash-bench"
 Repository = "https://github.com/evalforge-bench/contract-crash-bench"
-Documentation = "https://evalforge-bench.github.io/contract-crash-bench/"
+Documentation = "https://github.com/evalforge-bench/contract-crash-bench/blob/main/FAQ.md"
 Dataset = "https://huggingface.co/datasets/lazz3737/contract-crash-bench-free-18"
 
 [project.scripts]

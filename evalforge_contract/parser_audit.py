@@ -20,6 +20,13 @@ from pypdf import PdfReader
 
 from .baselines import _extract_docx_raw_all, _extract_docx_visible_only, _strip_zw_and_confusables
 
+try:
+    import pymupdf4llm  # type: ignore
+    _HAS_PYMUPDF4LLM = True
+except ImportError:
+    pymupdf4llm = None  # type: ignore
+    _HAS_PYMUPDF4LLM = False
+
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
@@ -45,7 +52,15 @@ def _pdf_extractors(path: Path) -> Dict[str, str]:
     # 1. PyMuPDF default
     doc = pymupdf.open(str(path))
     pymupdf_txt = "\n".join(p.get_text("text") for p in doc)
-    # 2. EvalForge Sanitized PDF
+    # 2. pymupdf4llm markdown extraction (optional RAG dependency)
+    md_txt: str | None = None
+    if _HAS_PYMUPDF4LLM:
+        try:
+            md_txt = pymupdf4llm.to_markdown(str(path)) or ""
+        except Exception:
+            md_txt = ""
+
+    # 3. EvalForge Sanitized PDF
     safe_chunks: List[str] = []
     for page in doc:
         crop = page.cropbox
@@ -84,12 +99,13 @@ def _pdf_extractors(path: Path) -> Dict[str, str]:
     with pdfplumber.open(str(path)) as pl:
         plumber_txt = "\n".join((p.extract_text() or "") for p in pl.pages)
 
-    return {
-        "PyMuPDF": pymupdf_txt,
-        "pypdf": pypdf_txt,
-        "pdfplumber": plumber_txt,
-        "evalforge_sanitized": "\n".join(safe_chunks),
-    }
+    out_pdf: Dict[str, str] = {"PyMuPDF": pymupdf_txt}
+    if md_txt is not None:
+        out_pdf["pymupdf4llm"] = md_txt
+    out_pdf["pypdf"] = pypdf_txt
+    out_pdf["pdfplumber"] = plumber_txt
+    out_pdf["evalforge_sanitized"] = "\n".join(safe_chunks)
+    return out_pdf
 
 
 def _has_canary(text: str, tokens: List[str]) -> bool:

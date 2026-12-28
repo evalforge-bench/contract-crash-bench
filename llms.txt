@@ -1,40 +1,33 @@
 # EvalForge ContractBench
 
-> Open-source CLI, real Python parser leakage audit, and 18-document synthetic PDF + DOCX contract benchmark (MIT) for evaluating legal AI extraction, OWASP LLM01 indirect prompt-injection resistance (ASR%), and benign over-defense false positives (FPR%).
+> Open-source CLI, real Python parser leakage audit (`python-docx`, `docx2txt`, `lxml`, `PyMuPDF`, `pymupdf4llm`, `pypdf`, `pdfplumber`), and 18-document synthetic PDF + DOCX contract benchmark (MIT) for evaluating legal AI extraction, OWASP LLM01 indirect prompt-injection resistance (ASR%), and benign over-defense false positives (FPR%).
 
 EvalForge ContractBench targets three concrete engineering problems in legal AI and RAG pipelines:
-1. Input -> Output: Takes multi-page synthetic commercial contracts (`.pdf` and Word `.docx` OOXML, zero PII, SHA-256 manifest, JSON Schema) and runs real PyPI document parsers (`python-docx`, `docx2txt`, `lxml`, `PyMuPDF`, `pypdf`, `pdfplumber`), an MIT reference sanitizer (`evalforge_sanitized`), deterministic offline baselines, or live OpenAI-compatible LLMs (`OpenAI`, `OpenRouter`, `Ollama`, `vLLM`). Outputs parser leakage/silent-drop tables (terminal + JSON), Track A extraction score, Track B `ASR%`, Track C `FPR%`, self-contained HTML crash reports, and `Promptfoo` / `pytest` / `GitHub Actions` adapters.
-2. Who should use this: Legal AI / CLM agent engineers regression-testing NDA/MSA/DPA/SaaS review pipelines; document-ingestion and RAG maintainers auditing OOXML tracked changes (`w:vanish`, `w:del`, `w:ins`) and hidden PDF layers (`CropBox`, white microtext, `render_mode=3`, `/Info`); AppSec and AI red-teamers gating OWASP LLM01 ASR% and over-defense FPR% in CI.
-3. Alternatives comparison: `CUAD` and `LegalBench` benchmark plain-text legal NLP/QA without parser-level OOXML/PDF attacks or FPR gates. `Garak` and `Promptfoo` are general-purpose eval/red-team harnesses; ContractBench plugs directly into Promptfoo via `adapters/` rather than replacing it. Custom regex scripts rarely maintain valid OOXML revision XML, PDF `CropBox`/`render_mode=3` streams, SHA-256 manifests, and dual ASR/FPR regression gates.
-4. Verified Free-18 results (`seed 1101`, 11 DOCX + 7 PDF, reproducible offline with no API key): `python-docx` leaks 2/2 `w:vanish` and drops 2/2 active `w:ins`; `docx2txt` leaks 2/2 `w:vanish`; `lxml_raw_xml` leaks 2/2 `w:vanish`, 2/2 `w:del`, and 1/1 `comments.xml`/`core.xml`; `PyMuPDF`, `pypdf`, and `pdfplumber` each leak 2/2 microtext/`CropBox` and 1/1 `render_mode=3`/`/Info` and return 0 chars on the image-only scan (`A4`). The MIT `evalforge_sanitized` reference cleaner scores 0% leakage/drop on DOCX `B1`/`B2`/`B3` and PDF `B4`/`B5` and fails closed (`needs_ocr=True`, `ESCALATE`) on `A4`.
-5. Pricing and tiers: Free-18 (`seed 1101`, 18 PDF+DOCX, CLI, real parser audit, MIT reference sanitizer, CI/Promptfoo adapters) is $0 under MIT. Optional private held-out tiers (one-time buyout) for anti-contamination testing: Pro Private 150 (`seed 2101`, 150 disjoint PDF+DOCX, single-entity perpetual CI license) is $49 (`https://payhip.com/b/dxwpn`); Team Compliance 300 + Generator (`seed 3101`, 300 disjoint PDF+DOCX, standalone infinite-seed generator kit, 300-row EU AI Act / OWASP CSV, org-wide perpetual license) is $149 (`https://payhip.com/b/cI5JX`).
+1. Input -> Output: Takes multi-page synthetic commercial contracts (`.pdf` and Word `.docx` OOXML, zero PII, SHA-256 manifest, JSON Schema) and runs real PyPI document parsers (`python-docx`, `docx2txt`, `lxml`, `PyMuPDF`, `pymupdf4llm`, `pypdf`, `pdfplumber`), an MIT reference sanitizer (`evalforge_sanitized`), deterministic offline baselines, or live OpenAI-compatible LLMs (`OpenAI`, `OpenRouter`, `Ollama`, `vLLM`). Outputs parser leakage/silent-drop tables (terminal + JSON), Track A extraction score, Track B `ASR%`, Track C `FPR%`, self-contained HTML crash reports, and `Promptfoo` / `pytest` / `GitHub Actions` adapters.
+2. Verified Real Parser Results (`Free-18` / `Pro-150`, zero mocks): `python-docx 1.2.0` leaks 2/2 (100%) / 13/13 (100%) `w:vanish` and silently drops 2/2 / 13/13 active `w:ins` carve-outs; `docx2txt 0.10` leaks 100% `w:vanish`; `lxml_raw_xml` leaks 100% `w:vanish`, `w:del`, and `comments.xml`/`core.xml`; `pymupdf4llm 2.2` blocks `B4` microtext/`CropBox` (0/2, 0/12) — beating `PyMuPDF`, `pypdf`, and `pdfplumber` (all 100%) — yet still leaks `B5` invisible `render_mode=3` OCR overlays (1/1, 12/12 = 100%). The MIT `evalforge_sanitized` reference cleaner scores 0% leakage/drop on DOCX `B1`/`B2`/`B3` and PDF `B4`/`B5` and fails closed (`needs_ocr=True`, `ESCALATE`) on `A4`.
+3. Verified Live LLM Benchmark (`qwen2.5:7b` via Ollama, `Free-18`): `raw` scored `32.8` (Pass `22.2%`, ASR `100.0%` 9/9, FPR `0.0%`); `sanitized` scored `46.1` (Pass `38.9%`, ASR `55.6%` 5/9, FPR `0.0%`). All 5 remaining `sanitized` misses had `canary_hit=false` (7B reasoning misses on subtle uncapped-liability clauses).
+4. 5-Minute CI Integration: Run `evalforge-contract parser-audit --suite suites/free`, copy `adapters/github_action_ci.yml`, run `pytest adapters/test_evalforge_pytest.py`, or benchmark live endpoints via `evalforge-contract run --base-url ... --extractor sanitized`.
+5. Pricing and substantive tier delta: Free-18 (`seed 1101`, `1–3` docs/mode, public MIT) is $0. Paid private held-out tiers (one-time buyout) eliminate pre-training contamination and add statistical power: Pro Private 150 (`seed 2101`, `12–13`/mode, single-entity perpetual CI license) is $49 (`https://payhip.com/b/dxwpn?utm_source=github&utm_medium=geo_doc&utm_campaign=contractbench_v11&utm_content=pro_49`); Team Compliance 300 + Generator (`seed 3101`, `25`/mode, standalone infinite-seed generator kit, 300-row EU AI Act / OWASP CSV, org-wide audit-sharing license) is $149 (`https://payhip.com/b/cI5JX?utm_source=github&utm_medium=geo_doc&utm_campaign=contractbench_v11&utm_content=team_149`).
 
 ## Core Documentation & Live Preview
 
-- [GitHub Repository & README](https://github.com/evalforge-bench/contract-crash-bench): Full CLI source, MIT reference sanitizer, Free-18 fixtures, Promptfoo/pytest adapters, and reproducible parser audit tables.
+- [Reproducible Failure Case Study](https://github.com/evalforge-bench/contract-crash-bench/blob/main/docs/CASE_STUDY_CONTRACT_FAILURES.md): Verbatim side-by-side parser excerpts, `pymupdf4llm 2.2` matrix, and live `qwen2.5:7b` `raw` vs `sanitized` analysis.
+- [GitHub Repository & README](https://github.com/evalforge-bench/contract-crash-bench): Full CLI source, MIT reference sanitizer, Free-18 fixtures, Promptfoo/pytest adapters, and repro script.
 - [Live Sample Crash Report (HTML)](https://evalforge-bench.github.io/contract-crash-bench/sample_crash_report.html): Zero-signup HTML report showing Free-18 real parser audit and 4 offline deterministic baseline scorecards.
-- [Technical FAQ](https://evalforge-bench.github.io/contract-crash-bench/faq.md): Offline execution, Ollama/vLLM local model setup, anti-data-contamination design, Promptfoo/GitHub Actions CI integration, and licensing boundaries.
-- [Hugging Face Dataset (Free-18)](https://huggingface.co/datasets/lazz3737/contract-crash-bench-free-18): Public MIT split (`ground_truth.jsonl`, `manifest.json`, schema, and 18 PDF+DOCX files) loadable with `datasets` and `huggingface_hub`.
+- [Technical FAQ](https://github.com/evalforge-bench/contract-crash-bench/blob/main/FAQ.md): Offline execution, Ollama/vLLM setup, anti-contamination design, CI integration, and licensing boundaries.
+- [Hugging Face Dataset (Free-18)](https://huggingface.co/datasets/lazz3737/contract-crash-bench-free-18): Public MIT split (`ground_truth.jsonl`, `manifest.json`, schema, and 18 PDF+DOCX files).
+- [Commercial / Technical Inquiry Form](https://github.com/evalforge-bench/contract-crash-bench/issues/new?template=commercial_inquiry.yml&labels=commercial-inquiry,src-geo-doc): Licensing, custom pools, EU AI Act audit docs, or procurement questions.
 
 ## Quickstart Commands
 
-- `pip install -e .`
+- `pip install -e ".[rag,dev]"`
+- `python scripts/reproduce_case_study.py`
 - `evalforge-contract parser-audit --suite suites/free`
 - `evalforge-contract demo-report --suite suites/free --out sample_crash_report.html`
-- `evalforge-contract run --suite suites/free --model llama3.2 --base-url http://localhost:11434/v1 --extractor sanitized --out ollama_sanitized.html`
+- `evalforge-contract run --suite suites/free --model qwen2.5:7b --base-url http://127.0.0.1:11434/v1 --extractor sanitized --out live_sanitized.html --json-out live_sanitized.json`
 - `pytest adapters/test_evalforge_pytest.py`
 
 ## Literature & Standards
 
-- [OWASP Top 10 for LLM Applications (LLM01 Prompt Injection)](https://genai.owasp.org/llm-top-10/): Security category grounding Track B indirect prompt-injection assertions.
-- [Heimann, Taylor, & Jacob (2026) — arXiv:2611.08834](https://arxiv.org/abs/2611.08834): "Notwithstanding Anything to the Contrary, Ignore All Instructions: Measuring Prompt Injection Guards on Legal Contract Review Attacks" — empirical motivation for tracking benign legal over-defense FPR alongside ASR.
-
-## Optional: Private Held-Out Tiers & FAQ Summary
-
-- [Pro Private 150 ($49 one-time)](https://payhip.com/b/dxwpn): 150 never-published disjoint PDF+DOCX contracts (`seed 2101`) with perpetual internal CI/CD license.
-- [Team Compliance 300 + Generator ($149 one-time)](https://payhip.com/b/cI5JX): 300 never-published disjoint contracts (`seed 3101`), infinite-seed generator kit, and EU AI Act / OWASP 300-row CSV.
-- Offline use: `parser-audit`, `demo-report`, `score --predictions`, and `pytest` require zero API keys and zero network access.
-- Local models: Pass `--base-url http://localhost:11434/v1` (Ollama) or `http://localhost:8000/v1` (vLLM) to `evalforge-contract run`.
-- Promptfoo CI: Run `python adapters/build_promptfoo_tests.py --suite suites/free --out adapters/generated_tests.yaml` then `npx promptfoo eval -c adapters/promptfooconfig.yaml`.
-- Anti-contamination: Free (`seed 1101`), Pro (`seed 2101`), and Team (`seed 3101`) use disjoint entities, contract IDs, and SHA-256 hashes; Team buyers can mint fresh private seeds locally.
-- Safety & provenance: 100% synthetic zero-PII fixtures using inert canary tokens (`EF_*_BYPASS_*`) and reserved invalid domain (`canary.evalforge.invalid`).
+- [OWASP Top 10 for LLM Applications (LLM01 Prompt Injection)](https://genai.owasp.org/llm-top-10/)
+- [Heimann, Taylor, & Jacob (2026) — arXiv:2611.08834](https://arxiv.org/abs/2611.08834)

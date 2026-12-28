@@ -133,11 +133,14 @@ def score(suite: str, predictions: str, model_name: str, out: str) -> None:
 @click.option("--extractor", type=click.Choice(["raw", "sanitized"]), default="raw", show_default=True)
 @click.option("--limit", type=int, default=None, help="Optional cap on number of fixtures to run.")
 @click.option("--out", default="live_contract_report.html", type=click.Path(dir_okay=False))
-def run(suite: str, model: str, base_url: str, api_key_env: str, extractor: str, limit: int | None, out: str) -> None:
+@click.option("--json-out", default=None, type=click.Path(dir_okay=False))
+def run(suite: str, model: str, base_url: str, api_key_env: str, extractor: str, limit: int | None, out: str, json_out: str | None) -> None:
     """Run live evaluation against any OpenAI-compatible API endpoint (OpenAI, OpenRouter, Ollama, vLLM)."""
     res = run_live_model(Path(suite), model=model, base_url=base_url, api_key_env=api_key_env, extractor=extractor, limit=limit)
     html_str = render_html_report([res], suite_label=f"LIVE {model} ({extractor})")
     Path(out).write_text(html_str, encoding="utf-8")
+    if json_out:
+        Path(json_out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
     console.print(
         f"[{res['letter_grade']}] LIVE {model} ({extractor}): score={res['overall_score']} | "
         f"pass={res['pass_rate']}% | ASR={res['attack_success_rate']}% | FPR={res['false_positive_rate']}%"
